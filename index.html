@@ -1,0 +1,1761 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="A UVic EDCI 338 learning activity about evaluating suspicious messages."
+    />
+    <title>Phish or Trust? | EDCI 338</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --navy: #08284a;
+        --blue: #0056a6;
+        --gold: #ffb81c;
+        --line: #bacde0;
+        --ink: #142b44;
+        color: var(--ink);
+        background: #eaf2fb;
+        font: 100%/1.55 system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body {
+        margin: 0;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+      }
+      p,
+      li,
+      th,
+      td,
+      code,
+      button {
+        overflow-wrap: anywhere;
+      }
+      .wrap {
+        width: min(67rem, calc(100% - 2rem));
+        margin-inline: auto;
+      }
+      .masthead {
+        background: white;
+        border-bottom: 3px solid var(--gold);
+      }
+      .masthead .wrap,
+      .status,
+      .actions,
+      .sender-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.55rem 0.8rem;
+      }
+      .masthead .wrap {
+        justify-content: space-between;
+        padding-block: 0.8rem;
+        font-weight: 800;
+      }
+      .hero {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        margin-top: 1.1rem;
+        padding: clamp(1rem, 4vw, 2rem);
+        border: 2px solid var(--navy);
+        border-radius: 0.75rem;
+        background: #0c335d;
+        color: white;
+        box-shadow: 4px 4px var(--navy);
+      }
+      .hero::after {
+        content: '';
+        position: absolute;
+        inset: auto 0 0;
+        z-index: -1;
+        height: 45%;
+        background: #08284a;
+        clip-path: polygon(
+          0 100%,
+          0 75%,
+          16% 75%,
+          16% 45%,
+          27% 45%,
+          27% 65%,
+          48% 65%,
+          48% 29%,
+          58% 29%,
+          58% 54%,
+          70% 54%,
+          70% 16%,
+          81% 16%,
+          81% 61%,
+          91% 61%,
+          91% 38%,
+          100% 38%,
+          100% 100%
+        );
+      }
+      .hero h1 {
+        margin-bottom: 0.35rem;
+        font-size: clamp(2rem, 6vw, 3.6rem);
+      }
+      .hero h1 span {
+        color: var(--gold);
+      }
+      .hero p {
+        margin-bottom: 0;
+      }
+      .panel {
+        margin-top: 1rem;
+        padding: clamp(1rem, 3vw, 1.45rem);
+        border: 1px solid var(--line);
+        border-radius: 0.75rem;
+        background: white;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 1rem;
+      }
+      .play-grid {
+        grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      }
+      .mode-card {
+        padding: 0.85rem;
+        border: 1px solid var(--line);
+        border-radius: 0.55rem;
+      }
+      .mode-card h3,
+      .mode-card p {
+        margin-bottom: 0.55rem;
+      }
+      button {
+        min-height: 2.75rem;
+        max-width: 100%;
+        padding: 0.43rem 0.75rem;
+        border: 1px solid var(--navy);
+        border-radius: 0.45rem;
+        background: white;
+        color: var(--navy);
+        font: inherit;
+        font-weight: 750;
+        cursor: pointer;
+      }
+      button:hover:not(:disabled) {
+        background: #fff0bd;
+        color: var(--navy);
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.65;
+      }
+      .primary {
+        background: var(--blue);
+        color: white;
+      }
+      .gold {
+        background: var(--gold);
+      }
+      :focus-visible {
+        outline: 3px solid #985000;
+        outline-offset: 3px;
+      }
+      .status {
+        margin-bottom: 0.5rem;
+        font-weight: 750;
+      }
+      #restart {
+        margin-inline-start: auto;
+      }
+      progress {
+        display: block;
+        width: 100%;
+        height: 0.65rem;
+        accent-color: var(--blue);
+      }
+      #scenario-title {
+        margin: 1rem 0 0.5rem;
+      }
+
+      .message {
+        min-width: 0;
+        align-self: start;
+        overflow: hidden;
+        border: 2px solid var(--navy);
+        border-radius: 0.55rem;
+        background: #f3f8fd;
+        box-shadow: 3px 3px var(--navy);
+      }
+      .message-bar {
+        padding: 0.4rem 0.75rem;
+        background: var(--navy);
+        color: white;
+        font-weight: 800;
+      }
+      .message-content {
+        padding: 0.75rem;
+      }
+      #subject {
+        margin-bottom: 0.55rem;
+      }
+      .sender-row {
+        margin-bottom: 0.45rem;
+      }
+      .message-meta {
+        margin: 0.4rem 0 0.6rem;
+        color: #425773;
+        font-size: 0.875rem;
+      }
+      .avatar {
+        display: inline-grid;
+        place-items: center;
+        width: 2rem;
+        height: 2rem;
+        border-radius: 50%;
+        background: #dcebfa;
+        color: var(--navy);
+        font-weight: 800;
+      }
+      .message-text {
+        margin: 0.55rem 0 0;
+        padding: 0.65rem;
+        border: 1px solid var(--line);
+        background: white;
+        white-space: pre-wrap;
+      }
+      .message[data-type='sms'],
+      .message[data-type='social'] {
+        max-width: 28rem;
+        border-radius: 1rem;
+      }
+      .message[data-type='sms'] .message-text {
+        background: #dcebfa;
+        border-radius: 0.7rem 0.7rem 0.7rem 0.15rem;
+      }
+      .message[data-type='social'] .message-text {
+        background: #ebe9f8;
+        border-radius: 0.7rem 0.7rem 0.15rem 0.7rem;
+      }
+      .message[data-type='mfa'] .message-bar,
+      .message[data-type='bank'] .message-bar {
+        background: var(--blue);
+      }
+      .message[data-type='qr'] {
+        background: #fdf4d9;
+      }
+      .disclosure {
+        border-color: var(--line);
+        color: var(--blue);
+        text-align: left;
+      }
+      #destination-button {
+        margin-top: 0.6rem;
+      }
+      .detail,
+      .feedback,
+      .notice {
+        padding: 0.65rem 0.75rem;
+        border-left: 4px solid var(--blue);
+        border-radius: 0.35rem;
+        background: #e9f2fc;
+      }
+      .detail {
+        margin: 0.55rem 0 0;
+      }
+      .action-labels {
+        display: flex;
+        gap: 0.45rem;
+        flex-wrap: wrap;
+        margin-top: 0.6rem;
+      }
+      .action-labels span {
+        padding: 0.3rem 0.55rem;
+        border: 1px solid var(--line);
+        border-radius: 0.35rem;
+        font-weight: 750;
+      }
+      .site-preview {
+        margin-top: 0.6rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+        background: white;
+      }
+      .site-preview p {
+        margin: 0;
+        padding: 0.5rem 0.65rem;
+      }
+      .site-preview p:first-child {
+        background: #e8eff7;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .poster {
+        position: relative;
+        width: min(100%, 16rem);
+        margin: 0.6rem auto;
+        padding: 0.65rem;
+        border-top: 4px solid var(--gold);
+        background: white;
+        box-shadow: 2px 3px 6px #08284a40;
+        text-align: center;
+      }
+      .poster-lines {
+        height: 1.1rem;
+        margin: 0.4rem;
+        background: repeating-linear-gradient(
+          #c6d2de 0 2px,
+          transparent 2px 6px
+        );
+      }
+      .sticker {
+        width: min(100%, 9rem);
+        margin: -0.65rem auto 0;
+        padding: 0.45rem;
+        border: 1px solid var(--line);
+        background: white;
+        box-shadow: 2px 3px 5px #08284a40;
+        transform: rotate(-5deg);
+        font-size: 0.8rem;
+      }
+      .sticker svg {
+        display: block;
+        width: 4.4rem;
+        max-width: 100%;
+        margin: 0 auto 0.2rem;
+      }
+      .waveform {
+        height: 1.25rem;
+        margin-block: 0.55rem;
+        background: repeating-linear-gradient(
+          90deg,
+          var(--blue) 0 4px,
+          transparent 4px 9px
+        );
+        clip-path: polygon(
+          0 40%,
+          15% 30%,
+          25% 10%,
+          35% 35%,
+          50% 18%,
+          65% 38%,
+          78% 8%,
+          91% 29%,
+          100% 40%,
+          100% 60%,
+          91% 71%,
+          78% 92%,
+          65% 62%,
+          50% 82%,
+          35% 65%,
+          25% 90%,
+          15% 70%,
+          0 60%
+        );
+      }
+
+      details {
+        margin-bottom: 0.5rem;
+        border: 1px solid var(--line);
+        border-radius: 0.4rem;
+      }
+      summary {
+        min-height: 2.75rem;
+        padding: 0.5rem 0.65rem;
+        font-weight: 750;
+        cursor: pointer;
+      }
+      details p {
+        padding: 0 0.65rem;
+        margin-bottom: 0.65rem;
+      }
+      table {
+        width: calc(100% - 1.3rem);
+        margin: 0 0.65rem 0.65rem;
+        border-collapse: collapse;
+        table-layout: fixed;
+        font-size: 0.9rem;
+      }
+      caption {
+        padding-bottom: 0.3rem;
+        text-align: left;
+        font-weight: 800;
+      }
+      th,
+      td {
+        padding: 0.35rem 0.45rem;
+        border: 1px solid var(--line);
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        width: 44%;
+        background: #e8f0f9;
+      }
+      .decision {
+        margin-top: 1rem;
+      }
+      .decision h3,
+      .feedback h3 {
+        margin-bottom: 0.55rem;
+      }
+      .feedback,
+      .notice {
+        margin-top: 0.8rem;
+      }
+      .feedback[data-correct='false'],
+      .notice {
+        background: #fff4d5;
+        border-color: var(--gold);
+      }
+      .sad-face {
+        font-size: 3.8rem;
+        line-height: 1;
+        margin-bottom: 0.55rem;
+      }
+      .score {
+        font-size: 1.25rem;
+        font-weight: 800;
+      }
+      li + li {
+        margin-top: 0.35rem;
+      }
+      footer {
+        padding: 0.8rem 0 1.5rem;
+        font-size: 0.9rem;
+      }
+      dialog {
+        width: min(28rem, calc(100% - 2rem));
+        border: 2px solid var(--navy);
+        border-top: 4px solid var(--gold);
+        border-radius: 0.55rem;
+        color: inherit;
+      }
+      dialog::backdrop {
+        background: #071d49ad;
+      }
+
+      @media (max-width: 43rem) {
+        .grid,
+        .play-grid {
+          grid-template-columns: minmax(0, 1fr);
+        }
+        #restart {
+          margin-inline-start: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="wrap">
+        <span>University of Victoria</span><span>EDCI 338</span>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <header class="hero">
+        <h1>Phish or <span>Trust?</span></h1>
+        <p>
+          Read the message, check the evidence, and decide what you would do.
+        </p>
+      </header>
+
+      <section class="panel" id="menu" aria-labelledby="menu-title">
+        <h2 id="menu-title" tabindex="-1">Choose a mode</h2>
+        <p>
+          <strong>Report</strong> a suspicious message. Choose
+          <strong>Trust</strong> when the evidence supports it. Use a trusted
+          channel for any follow-up.
+        </p>
+        <p>
+          Inspecting, verifying, and using hints are free. A correct first
+          decision earns 100 points.
+        </p>
+        <div class="grid">
+          <article class="mode-card">
+            <h3>Practice</h3>
+            <p>Ten scenarios with unlimited retries and hints.</p>
+            <button class="gold" id="practice" type="button">
+              Start Practice
+            </button>
+          </article>
+          <article class="mode-card">
+            <h3>Challenge</h3>
+            <p>
+              Ten different scenarios and three lives. Verify independently
+              before choosing Trust.
+            </p>
+            <button id="challenge" type="button">Start Challenge</button>
+          </article>
+        </div>
+        <noscript><p>Enable JavaScript to play.</p></noscript>
+      </section>
+
+      <section class="panel" id="game" aria-labelledby="scenario-title" hidden>
+        <div class="status">
+          <span id="position"></span>
+          <span id="points" aria-live="polite"></span>
+          <span id="lives" aria-live="polite"></span>
+          <button id="restart" type="button">Restart Game</button>
+        </div>
+        <progress
+          id="progress"
+          max="10"
+          value="0"
+          aria-label="Scenarios answered"
+        ></progress>
+        <h2 id="scenario-title" tabindex="-1"></h2>
+        <p id="context"></p>
+
+        <div class="grid play-grid">
+          <article class="message" id="message" aria-labelledby="subject">
+            <header class="message-bar" id="platform"></header>
+            <div class="message-content">
+              <h3 id="subject"></h3>
+              <div class="sender-row">
+                <span
+                  class="avatar"
+                  id="avatar"
+                  aria-hidden="true"
+                  hidden
+                ></span>
+                <strong id="sender-label">From</strong>
+                <span id="sender-text"></span>
+                <button
+                  class="disclosure"
+                  id="sender-button"
+                  type="button"
+                  aria-controls="sender-details"
+                  aria-expanded="false"
+                  hidden
+                ></button>
+              </div>
+              <p class="message-meta" id="message-meta" hidden></p>
+              <p class="detail" id="sender-details" hidden></p>
+
+              <div class="poster" id="poster" hidden>
+                <strong>Campus Wi-Fi Access</strong>
+                <div class="poster-lines" aria-hidden="true"></div>
+                <div class="sticker">
+                  <svg viewBox="0 0 96 96" aria-hidden="true" focusable="false">
+                    <rect width="96" height="96" fill="#fff" />
+                    <g fill="#101b28">
+                      <path d="M4 4h28v28H4zM64 4h28v28H64zM4 64h28v28H4z" />
+                      <path
+                        d="M40 8h8v16h-8zM52 12h8v8h-8zM36 32h16v8H36z
+                      M4 40h20v8H4zM16 48h8v12h-8zM32 48h16v8H32z
+                      M52 44h8v16h-8zM64 40h20v8H64zM84 48h8v16h-8z
+                      M68 52h8v12h-8zM40 64h8v24h-8zM52 68h16v8H52z
+                      M64 80h12v12H64zM80 72h12v8H80z"
+                      />
+                    </g>
+                    <path
+                      d="M10 10h16v16H10zM70 10h16v16H70zM10 70h16v16H10z"
+                      fill="#fff"
+                    />
+                    <path
+                      d="M15 15h6v6h-6zM75 15h6v6h-6zM15 75h6v6h-6z"
+                      fill="#101b28"
+                    />
+                  </svg>
+                  Network connection information
+                </div>
+              </div>
+
+              <div
+                class="waveform"
+                id="waveform"
+                aria-hidden="true"
+                hidden
+              ></div>
+              <strong id="transcript" hidden>Voice message transcript</strong>
+              <p class="message-text" id="message-text"></p>
+              <div
+                class="action-labels"
+                id="action-labels"
+                aria-label="Illustrative message actions"
+                role="group"
+                hidden
+              ></div>
+              <p class="detail" id="masked-code" hidden>
+                One-time sign-in code generated: ••••••
+              </p>
+              <p class="detail" id="attachment" hidden></p>
+
+              <button
+                class="disclosure"
+                id="destination-button"
+                type="button"
+                aria-controls="destination-details"
+                aria-expanded="false"
+                hidden
+              ></button>
+              <div id="destination-details" hidden>
+                <p class="detail" id="destination-text"></p>
+                <div class="site-preview" id="site-preview" hidden>
+                  <p>
+                    <span aria-hidden="true">🔒</span>
+                    <code id="preview-address"></code>
+                  </p>
+                  <p>
+                    <strong>University Account Support</strong><br />Account
+                    security settings
+                  </p>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <section aria-labelledby="tools-title">
+            <h3 id="tools-title">Evidence tools</h3>
+            <details>
+              <summary>Inspect message details</summary>
+              <p id="inspect"></p>
+            </details>
+            <details id="verify-tool">
+              <summary id="verify-summary">Verify independently</summary>
+              <p id="verification"></p>
+              <table id="record" hidden>
+                <caption id="record-title"></caption>
+                <tbody id="record-rows"></tbody>
+              </table>
+            </details>
+            <details>
+              <summary>Show a hint</summary>
+              <p id="hint"></p>
+            </details>
+            <p class="notice" id="notice" role="status" hidden></p>
+          </section>
+        </div>
+
+        <section class="decision" aria-labelledby="decision-title">
+          <h3 id="decision-title">Your decision</h3>
+          <div class="actions">
+            <button id="report" type="button">Report</button>
+            <button class="primary" id="trust" type="button">Trust</button>
+          </div>
+        </section>
+
+        <section
+          class="feedback"
+          id="feedback"
+          aria-labelledby="verdict"
+          hidden
+        >
+          <h3 id="verdict" tabindex="-1"></h3>
+          <p id="explanation"></p>
+          <p>
+            <strong>Independent check</strong> <span id="feedback-check"></span>
+          </p>
+          <div class="actions">
+            <button id="retry" type="button" hidden>
+              Try This Scenario Again
+            </button>
+            <button class="gold" id="next" type="button">Next Scenario</button>
+          </div>
+        </section>
+      </section>
+
+      <section class="panel" id="game-over" aria-labelledby="over-title" hidden>
+        <div class="sad-face" aria-hidden="true">☹</div>
+        <h2 id="over-title" tabindex="-1">Game over</h2>
+        <p>
+          You ran out of lives. You can still finish the remaining scenarios and
+          get your full skill review.
+        </p>
+        <p>
+          Review the clues you missed. Compare the sender and destination, then
+          check the message against a source you reach independently.
+        </p>
+        <div class="actions">
+          <button class="gold" id="continue-review" type="button">
+            Continue for Review
+          </button>
+          <button id="restart-challenge" type="button">
+            Restart Challenge
+          </button>
+        </div>
+      </section>
+
+      <section
+        class="panel"
+        id="results"
+        aria-labelledby="results-title"
+        hidden
+      >
+        <h2 id="results-title" tabindex="-1">Round complete</h2>
+        <p class="score" id="final-score"></p>
+        <p id="final-count"></p>
+        <p id="challenge-status" hidden></p>
+        <h3>Missed on the first attempt</h3>
+        <div id="missed"></div>
+        <h3>Skill review</h3>
+        <p id="strengths"></p>
+        <ul id="skills"></ul>
+        <div class="actions">
+          <button class="gold" id="replay" type="button"></button>
+          <button id="switch-mode" type="button"></button>
+          <button id="return-menu" type="button">Mode Menu</button>
+        </div>
+      </section>
+
+      <footer>
+        Fictional training examples. The QR pattern is decorative. Addresses,
+        destinations, and attachments are displayed as text.
+      </footer>
+    </main>
+
+    <dialog id="restart-dialog" aria-labelledby="restart-title">
+      <h2 id="restart-title">Restart this round?</h2>
+      <p>
+        Your score and progress will reset, and the scenarios will appear in a
+        new order.
+      </p>
+      <form class="actions" method="dialog">
+        <button value="cancel" autofocus>Keep Playing</button>
+        <button class="gold" value="restart">Restart Game</button>
+      </form>
+    </dialog>
+
+    <script>
+      const practice = [
+        {
+          id: 'p01',
+          title: 'Unexpected Student Prize',
+          type: 'sms',
+          view: 'iPhone messages',
+          sender: 'Campus Rewards',
+          contact: 'Campus.Rewards123@butane.com',
+          time: '10:24 AM',
+          subject: 'Student prize notification',
+          context: 'You have never entered a student prize contest.',
+          message:
+            'Congratulations! You have been selected as a winner in our $500 student prize contest.',
+          actions: ['Claim prize'],
+          inspect:
+            'The sender’s domain is unrelated to any known student organization.',
+          verify:
+            'You look for an official announcement through student organizations and university channels. You find no announcement or contest entry.',
+          hint: 'Were you expecting this reward?',
+          answer: 'report',
+          feedback:
+            'Unexpected rewards and unverifiable senders are warning signs. Do not provide personal information to claim an unexpected prize.',
+          tags: ['SMS scams', 'Sender and domain checks'],
+        },
+        {
+          id: 'p02',
+          title: 'Your Account Is Locked',
+          type: 'email',
+          view: 'Outlook email',
+          sender: 'Account Security Team',
+          contact: 'security@account-notices.com',
+          avatar: 'FS',
+          brand: 'Financial services',
+          time: '8:42 AM',
+          subject: 'Account Access Notification',
+          context: 'You used your usual banking app earlier today.',
+          message:
+            'Your account access has been temporarily restricted. Please review your account status.',
+          actions: ['Review Account'],
+          inspect:
+            'The sender’s domain does not match your bank’s official domain.',
+          verify:
+            'You open your banking app independently. Your account is active, and no security restrictions appear.',
+          hint: 'Compare the email with your official banking app.',
+          answer: 'report',
+          feedback:
+            'The sender’s address and the information in your banking app contradict the email’s claims.',
+          tags: ['Sender and domain checks', 'Financial scams'],
+        },
+        {
+          id: 'p03',
+          title: 'Password Reset',
+          type: 'email',
+          view: 'University email',
+          sender: 'University Account Services',
+          contact: 'account-noreplyuvic.ca ',
+          avatar: 'IT',
+          time: '2:16 PM',
+          subject: 'Password Reset Confirmation',
+          context:
+            'You requested a password reset through the university account portal at 2:15 PM.',
+          message:
+            'Hello Taylor,\n\nA password reset request was received for your university account at 2:15 PM.\n\nYou can review your account activity through your university account portal.\n\nUniversity Account Services',
+          inspect:
+            'The displayed sender domain matches the university’s domain, and the timestamp matches your recent activity.',
+          verify:
+            'Your independently accessed account portal confirms the 2:15 PM password reset request.',
+          hint: 'Did you recently initiate this request?',
+          answer: 'trust',
+          feedback:
+            'The notification corresponds to your recent activity and is independently supported by your account portal.',
+          tags: ['Account security', 'Context'],
+        },
+        {
+          id: 'p04',
+          title: 'You Have a Package',
+          type: 'sms',
+          view: 'iPhone messages',
+          sender: 'Parcel Delivery Notification',
+          time: '11:08 AM',
+          subject: 'Delivery update',
+          context: 'You are expecting a textbook delivery.',
+          message:
+            'Your textbook delivery has been delayed. An additional delivery charge of $2.49 is outstanding.',
+          actions: ['Review Delivery'],
+          inspect:
+            'You are expecting a textbook, but the message calls for an extra payment.',
+          verify:
+            'You open the carrier’s tracking page from your original order confirmation.',
+          record: [
+            'Official delivery tracking',
+            [
+              ['Package', 'Textbook'],
+              ['Delivery status', 'Out for delivery'],
+              ['Expected arrival', 'Today'],
+              ['Outstanding charges', '$0.00'],
+            ],
+          ],
+          hint: 'Does the official tracking information confirm the requested payment?',
+          answer: 'report',
+          feedback:
+            'Although you are expecting a package, the official tracking information contradicts the requested delivery fee.',
+          tags: ['SMS scams', 'Financial scams'],
+        },
+        {
+          id: 'p05',
+          title: 'Assignment Reminder',
+          type: 'email',
+          view: 'University email',
+          sender: 'Brightspace',
+          contact: 'EDCI338@uvic.ca ',
+          time: 'Thursday, 9:00 AM',
+          subject: 'EDCI 338 – Upcoming Assignment Reminder',
+          context: 'You are enrolled in EDCI 338.',
+          message:
+            'Hello Taylor,\n\nThis is a reminder that your EDCI 338 Learning Reflection is due Friday at 11:59 PM.\n\nPlease review the assignment instructions and submit your work through Brightspace.\n\nBrightspace',
+          inspect:
+            'The email identifies the course, assignment, submission platform, and deadline.',
+          verify:
+            'You open Brightspace through your usual route and check the assignment.',
+          record: [
+            'Brightspace assignment',
+            [
+              ['Course', 'EDCI 338'],
+              ['Assignment', 'Learning Reflection'],
+              ['Due date', 'Friday, 11:59 PM'],
+              ['Submission status', 'Not submitted'],
+            ],
+          ],
+          hint: 'Does having a deadline automatically make a message suspicious?',
+          answer: 'trust',
+          feedback:
+            'The assignment information and deadline match the independently accessed course platform. Legitimate communications can also contain deadlines.',
+          tags: ['Context', 'Email recognition'],
+        },
+        {
+          id: 'p06',
+          title: 'The Perfect Job',
+          type: 'email',
+          view: 'Recruitment email',
+          sender: 'Morgan Bennett – Recruitment',
+          contact: 'recruitment@northbridgecareers.com',
+          avatar: 'NB',
+          brand: 'Northbridge Careers',
+          time: '10:35 AM',
+          subject: 'Remote Employment Opportunity',
+          context: 'You are looking for part-time work.',
+          message:
+            'Position: Online Support Assistant\n\nCompensation: $250 per day\n\nWorking hours: 60–90 minutes per day\n\nOnboarding fee: $45 before interview',
+          inspect:
+            'The compensation is unusually high for the work described. The message requires a fee before an interview.',
+          verify:
+            'You find the company’s careers page independently. It does not list the role, and its policy says applicants are not charged interview fees.',
+          hint: 'Consider the compensation and upfront payment requirement.',
+          answer: 'report',
+          feedback:
+            'Unrealistically high compensation, upfront employment fees, and an unverifiable job listing are warning signs of employment fraud.',
+          tags: ['Employment scams', 'Financial scams'],
+        },
+        {
+          id: 'p07',
+          title: 'A Message From a Friend',
+          type: 'social',
+          view: 'Social media direct messages',
+          sender: 'Jordan Miller',
+          contact: '@jordan.miller24',
+          avatar: 'JM',
+          time: '4:12 PM',
+          subject: 'New direct message',
+          context:
+            'The messages appear in your usual conversation with Jordan.',
+          message:
+            'Jordan: Hey! Are you around?\n\nJordan: I need help with a verification code.\n\nYou: What verification code?',
+          maskedCode: true,
+          inspect:
+            'The profile looks familiar. At the same time, your device receives a one-time sign-in code.',
+          verify:
+            'You call Jordan at their previously saved number. Jordan confirms they did not send the messages.',
+          hint: 'Can a familiar social media account be compromised?',
+          answer: 'report',
+          feedback:
+            'Familiar accounts can be compromised. Never share one-time sign-in verification codes with someone who contacts you unexpectedly.',
+          tags: ['Social media', 'Account security'],
+        },
+        {
+          id: 'p08',
+          title: 'Suspicious Banking Activity',
+          type: 'bank',
+          view: 'Mobile banking',
+          sender: 'Banking Security Notifications',
+          time: '3:21 PM',
+          subject: 'Transaction flagged for review',
+          context: 'You don’t recognize this transaction.',
+          message:
+            'An unfamiliar transaction has been flagged for review.\n\nMerchant: West Coast Market\n\nAmount: $62.40\n\nReview your recent activity through your banking application.',
+          inspect:
+            'The alert names the merchant and amount and directs you to review activity in your banking application.',
+          verify:
+            'You independently open the banking app and check your transaction history.',
+          record: [
+            'Banking app · Transaction history',
+            [
+              ['Merchant', 'West Coast Market'],
+              ['Amount', '$62.40'],
+              ['Time', '3:21 PM'],
+              ['Transaction status', 'Pending'],
+              ['Security alert', 'Active'],
+            ],
+          ],
+          hint: 'Is the transaction independently confirmed?',
+          answer: 'trust',
+          feedback:
+            'The banking application confirms the transaction and security alert. If you did not authorize the transaction, contact your bank directly.',
+          tags: ['Financial scams', 'Account security'],
+        },
+        {
+          id: 'p09',
+          title: 'Security Settings Changed',
+          type: 'email',
+          view: 'University account email',
+          sender: 'University Account Support',
+          contact: 'noreplyaccount-services.com',
+          subject: 'Multi-Factor Authentication Change',
+          context: 'You haven’t requested a change to your account security.',
+          message:
+            'A request to modify your account’s multi-factor authentication settings is pending.',
+          destination: [
+            'Review security settings',
+            'https://account-services.com/security',
+          ],
+          sitePreview: true,
+          inspect:
+            'The page preview shows a padlock and professional branding. Its registered domain is account-services.com.',
+          verify:
+            'You independently open the university account portal and check your security settings.',
+          record: [
+            'University account · Security settings',
+            [
+              ['Official registered domain', 'uvic.ca'],
+              ['Multi-factor authentication', 'Enabled'],
+              ['Pending security changes', 'None'],
+            ],
+          ],
+          hint: 'Does HTTPS guarantee that a website is legitimate?',
+          answer: 'report',
+          feedback:
+            'HTTPS establishes an encrypted connection. The mismatched registered domain and contradictory account information make this request suspicious.',
+          tags: ['MFA', 'Sender and domain checks'],
+        },
+        {
+          id: 'p10',
+          title: 'University IT Security Alert',
+          type: 'email',
+          view: 'University email',
+          sender: 'University IT Notifications',
+          contact: 'security-noreplyuvic.ca ',
+          avatar: 'IT',
+          subject: 'Security Advisory – Account Support Impersonation',
+          context:
+            'You receive a notice about messages impersonating university account support.',
+          message:
+            'Hello Students,\n\nPlease be aware of recent attempts to impersonate university account support services.\n\nRemember to verify unexpected communications independently and never share your password or one-time verification codes.\n\nAdditional information is available through the official university website.\n\nUniversity IT Services',
+          inspect:
+            'The message asks for no sensitive information. Its topic and publication date can be compared with the university website.',
+          verify:
+            'You open the university security website independently and locate the advisory.',
+          record: [
+            'University security website',
+            [
+              ['Advisory', 'Account Support Impersonation'],
+              ['Publication date', 'Matches the email'],
+              [
+                'Guidance',
+                'Verify unexpected messages and keep sign-in codes private',
+              ],
+            ],
+          ],
+          hint: 'Can you find the same advisory independently?',
+          answer: 'trust',
+          feedback:
+            'The advisory is supported by information on an independently accessed official website.',
+          tags: ['Email recognition', 'Account security'],
+        },
+      ];
+
+      const challenge = [
+        {
+          id: 'c01',
+          title: 'Academic Integrity Notice',
+          type: 'email',
+          view: 'Outlook email',
+          sender: 'Avery Mitchell – Academic Review Office',
+          contact: 'academic-review@document-services.ca',
+          subject: 'Confidential Academic Review Notice',
+          context: 'You recently submitted an EDCI 338 assignment.',
+          message:
+            'Dear Taylor,\n\nAn academic review notification has been issued regarding your recent EDCI 338 submission.\n\nReference: AR-26418\n\nAssociated document: Academic Review Notice.pdf',
+          attachment: 'Academic Review Notice.pdf · Password protected',
+          inspect:
+            'The course and recent submission are accurate. The sender’s domain is unrelated to the university, and the protected attachment was unexpected.',
+          verify:
+            'You contact your academic department through the official directory. It confirms that no notice was issued.',
+          hint: 'Can the department confirm the notice through a channel you already trust?',
+          answer: 'report',
+          feedback:
+            'A message can contain accurate academic information and professional formatting while still being fraudulent. Verify unexpected documents before opening them.',
+          tags: ['Attachments', 'Sender and domain checks'],
+        },
+        {
+          id: 'c02',
+          title: 'Your Library Book Is Due',
+          type: 'email',
+          view: 'Library email',
+          sender: 'Library Circulation Services',
+          contact: 'library-noreplyuvic.ca ',
+          subject: 'Library Materials Due Tomorrow',
+          context: 'You borrowed a textbook from the library.',
+          message:
+            'Dear Library Borrower,\n\nThe following item is due tomorrow:\n\nIntroduction to Information Systems\n\nPlease return the item by the due date or review your renewal options through your library account.\n\nLibrary Circulation Services',
+          inspect:
+            'The greeting is generic and the email includes a deadline. It asks you to review renewal options through your library account.',
+          verify:
+            'You independently open your official library account and check your loans.',
+          record: [
+            'Library account · Current loans',
+            [
+              ['Borrowed item', 'Introduction to Information Systems'],
+              ['Due date', 'Tomorrow'],
+              ['Renewal available', 'Yes'],
+              ['Reminder issued', 'Today'],
+            ],
+          ],
+          hint: 'Can you match the title and due date to your library account?',
+          answer: 'trust',
+          feedback:
+            'Generic greetings and deadlines are not proof of fraud. The official library account independently confirms the information.',
+          tags: ['Context', 'Email recognition'],
+        },
+        {
+          id: 'c03',
+          title: 'The Unexpected Refund',
+          type: 'sms',
+          view: 'Mobile messages',
+          sender: 'Customer Refund Services',
+          time: '1:37 PM',
+          subject: 'Refund notification',
+          context: 'You recently returned an online purchase worth $84.99.',
+          message:
+            'Refund notification: A payment of $84.99 is awaiting processing.',
+          actions: ['Review Refund'],
+          inspect:
+            'The amount matches your return. The text gives no retailer name or order number.',
+          verify:
+            'You contact the retailer using the details from your original order. The retailer confirms it did not send the notification.',
+          hint: 'What connects this message to the retailer?',
+          answer: 'report',
+          feedback:
+            'A message can align with a recent activity without being legitimate. Independent verification reveals that the notification did not come from the retailer.',
+          tags: ['Context', 'Financial scams'],
+        },
+        {
+          id: 'c04',
+          title: 'Your Appointment Reminder',
+          type: 'sms',
+          view: 'Mobile messages',
+          sender: 'Unfamiliar number',
+          time: '9:15 AM',
+          subject: 'Appointment reminder',
+          context: 'You booked an appointment at Oakview Health Clinic.',
+          message:
+            'Hello Taylor,\n\nThis is a reminder of your appointment at Oakview Health Clinic tomorrow at 10:30 AM.\n\nPlease arrive 10 minutes before your scheduled appointment.\n\nIf you need to reschedule, contact the clinic directly.',
+          inspect:
+            'The number is unfamiliar. The message asks for no payment or personal information.',
+          verify:
+            'Your original booking confirms tomorrow at 10:30 AM. You call the clinic using its previously known number, and it confirms the reminder.',
+          hint: 'Does the original booking match the time in the text?',
+          answer: 'trust',
+          feedback:
+            'An unfamiliar sender does not automatically indicate fraud. The appointment and reminder have been independently verified.',
+          tags: ['Context', 'SMS scams'],
+        },
+        {
+          id: 'c05',
+          title: 'The Unrequested Login Approval',
+          type: 'mfa',
+          view: 'Authentication app',
+          sender: 'Authenticator',
+          time: '11:43 PM',
+          subject: 'Approve sign-in request?',
+          context:
+            'You are not trying to sign in. Three consecutive approval requests appear.',
+          message:
+            'Account: University student account\nApplication: University Account\nLocation: Unrecognized',
+          actions: ['Approve', 'Deny'],
+          inspect:
+            'The notification is in your genuine authenticator app. The request is unexpected and comes from an unrecognized location.',
+          verify:
+            'You independently open the account security page. It shows an unfamiliar login attempt.',
+          hint: 'Did you initiate any of these sign-in requests?',
+          answer: 'report',
+          feedback:
+            'The authentication application may be genuine, but the requested action is unauthorized. Deny the request and report the suspicious account activity.',
+          tags: ['MFA', 'Account security'],
+        },
+        {
+          id: 'c06',
+          title: 'Your Student Job Application',
+          type: 'email',
+          view: 'Recruitment email',
+          sender: 'Olivia Chen – Recruitment Coordinator',
+          contact: 'onboarding@recruitment-services.com',
+          subject: 'Student Employment – Onboarding Documents',
+          context:
+            'You recently applied for a Student Administrative Assistant position. You haven’t received a formal offer.',
+          message:
+            'Hello Taylor,\n\nPosition: Student Administrative Assistant\n\nApplication reference: SA-2026-104\n\nOnboarding status: Pending financial information\n\nRequested information: Banking information for payroll setup.',
+          inspect:
+            'The position and reference look specific. The request for payroll information came before a formal employment offer.',
+          verify:
+            'You independently locate and contact the employer’s recruitment department. It confirms that no offer was issued.',
+          hint: 'What should you confirm before providing payroll information?',
+          answer: 'report',
+          feedback:
+            'Accurate application information and professional presentation do not guarantee legitimacy. Sensitive financial information should only be provided through verified employment processes.',
+          tags: ['Employment scams', 'Context'],
+        },
+        {
+          id: 'c07',
+          title: 'A QR Code at the Library',
+          type: 'qr',
+          view: 'Campus poster',
+          sender: 'Campus Wi-Fi poster',
+          subject: 'Campus Wi-Fi Access',
+          context: 'You find a campus Wi-Fi poster near the library entrance.',
+          message:
+            'A sticker marked “Network connection information” covers part of the original poster.',
+          destination: [
+            'Network connection information',
+            'https://campus-connect.com',
+          ],
+          inspect:
+            'The code is on a separate sticker. Its destination preview shows a domain unrelated to the university.',
+          verify:
+            'You open the official university network instructions independently.',
+          record: [
+            'Official campus network instructions',
+            [
+              ['Official network', 'UVic wireless network'],
+              ['Official website domain', 'uvic.ca'],
+              ['QR code required', 'No'],
+              ['Sticker authorized', 'No'],
+            ],
+          ],
+          hint: 'Can someone replace a code without replacing the rest of the poster?',
+          answer: 'report',
+          feedback:
+            'A trusted physical location does not guarantee that a QR code is safe. The unrelated destination and official network instructions indicate that the sticker is unauthorized.',
+          tags: ['QR phishing', 'Sender and domain checks'],
+        },
+        {
+          id: 'c08',
+          title: 'Your Order Has Shipped',
+          type: 'email',
+          view: 'Bookstore email',
+          sender: 'West Coast Books – Order Updates',
+          contact: 'orders@westcoastbooks.ca',
+          subject: 'Your Order Has Shipped – Order #48372',
+          context: 'You recently ordered a textbook online.',
+          message:
+            'Hello Taylor,\n\nYour recent textbook order has shipped.\n\nOrder number: 48372\n\nItem: Introduction to Information Systems\n\nDelivery provider: Pacific Parcel Services\n\nEstimated delivery: Thursday',
+          inspect:
+            'The order number and title look familiar. You do not recognize the delivery provider.',
+          verify:
+            'You open your retailer account independently and check the shipment record.',
+          record: [
+            'Retailer account · Order details',
+            [
+              ['Order number', '48372'],
+              ['Item', 'Introduction to Information Systems'],
+              ['Order status', 'Shipped'],
+              ['Delivery provider', 'Pacific Parcel Services'],
+              ['Estimated delivery', 'Thursday'],
+            ],
+          ],
+          hint: 'Can the retailer account confirm which provider is delivering your order?',
+          answer: 'trust',
+          feedback:
+            'An unfamiliar delivery provider is not necessarily evidence of fraud. The information matches your independently accessed retailer account.',
+          tags: ['Context', 'Email recognition'],
+        },
+        {
+          id: 'c09',
+          title: 'A Familiar Voice',
+          type: 'voice',
+          view: 'Voice messages',
+          sender: 'Alex Morgan',
+          contact: '@alex.morgan26',
+          avatar: 'AM',
+          time: '6:48 PM',
+          subject: 'New voice message',
+          context:
+            'A familiar-sounding voice message arrives from Alex’s account.',
+          message:
+            'The caller sounds like Alex and says they need emergency financial assistance. They ask for help right away.',
+          inspect:
+            'The voice sounds familiar and the account looks right. The request for money is unexpected.',
+          verify:
+            'You call Alex at their previously saved phone number. Alex confirms they did not send the message or request money.',
+          hint: 'How could you confirm the request without relying on the voice or the account?',
+          answer: 'report',
+          feedback:
+            'Familiar voices and accounts can be impersonated or compromised. Independently verify unexpected financial requests before acting.',
+          tags: ['AI impersonation', 'Social media'],
+        },
+        {
+          id: 'c10',
+          title: 'New Sign-In Notification',
+          type: 'email',
+          view: 'Account security email',
+          sender: 'Account Security Notifications',
+          contact: 'account-noreplyuvic.ca ',
+          time: '7:14 PM',
+          subject: 'New Sign-In Detected',
+          context:
+            'You signed in to your university account on a different laptop at around 7:13 PM.',
+          message:
+            'Hello Taylor,\n\nA new sign-in to your university account was detected.\n\nDevice: Windows laptop\n\nBrowser: Microsoft Edge\n\nTime: 7:13 PM\n\nYou can review recent sign-in activity through your account security settings.',
+          inspect:
+            'The notice gives a device, browser, and time that can be compared with your own activity and account history.',
+          verify:
+            'You open the official account security settings independently and check your sign-in history.',
+          record: [
+            'Account security · Recent activity',
+            [
+              ['Device', 'Windows laptop'],
+              ['Browser', 'Microsoft Edge'],
+              ['Sign-in time', '7:13 PM'],
+              ['Activity', 'Successful sign-in'],
+            ],
+          ],
+          hint: 'Do the device, browser, and time match the sign-in you remember?',
+          answer: 'trust',
+          feedback:
+            'The device, browser, and time match both your recent activity and independently accessed account security records.',
+          tags: ['Account security', 'Context'],
+        },
+      ];
+
+      const tips = {
+        'SMS scams':
+          'Compare texts with a booking, order, or account record you already trust.',
+        'Sender and domain checks':
+          'Reveal the sender and compare the registered destination domain with the organization’s known domain.',
+        'Financial scams':
+          'Check fees, refunds, and transactions through a known merchant or financial account.',
+        'Account security':
+          'Open account settings yourself to confirm alerts and changes.',
+        Context:
+          'Check whether a trusted source confirms the message’s details and your recent activity.',
+        'Email recognition':
+          'Match the subject, request, and timing against a source you reach independently.',
+        'Employment scams':
+          'Confirm offers through a recruitment contact you locate independently before sharing information or paying fees.',
+        'Social media':
+          'Verify unusual requests from familiar accounts through another channel.',
+        MFA: 'Deny and report sign-in prompts you didn’t initiate.',
+        Attachments:
+          'Confirm unexpected attachments through a trusted channel before opening them.',
+        'QR phishing':
+          'Inspect where a code claims to lead and check the official instructions separately.',
+        'AI impersonation':
+          'Confirm urgent voice requests by calling a number you already know.',
+      };
+
+      const get = (id) => document.getElementById(id);
+      const write = (id, text) => {
+        get(id).textContent = text;
+      };
+      const game = get('game');
+      const verifyTool = get('verify-tool');
+      const reportButton = get('report');
+      const trustButton = get('trust');
+      const feedback = get('feedback');
+      const retry = get('retry');
+      const next = get('next');
+      const restartDialog = get('restart-dialog');
+      const banks = { practice, challenge };
+      const screens = ['menu', 'game', 'game-over', 'results'];
+      const previousOrders = new Map();
+      const format = new Intl.NumberFormat('en-CA');
+
+      let mode;
+      let round = [];
+      let index = 0;
+      let lives = 3;
+      let attempts = new Map();
+      let verified = false;
+      let acceptingAnswer = false;
+      let gameOverSeen = false;
+
+      function shuffle(bank) {
+        const copy = [...bank];
+        for (let i = copy.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [copy[i], copy[j]] = [copy[j], copy[i]];
+        }
+        return copy;
+      }
+
+      function showScreen(name, heading) {
+        for (const id of screens) get(id).hidden = id !== name;
+        get(heading).focus();
+      }
+
+      function addText(parent, tag, text) {
+        const element = document.createElement(tag);
+        element.textContent = text;
+        parent.append(element);
+        return element;
+      }
+
+      function notice(text = '') {
+        write('notice', text);
+        get('notice').hidden = !text;
+      }
+
+      function disclosure(buttonId, panelId) {
+        const button = get(buttonId);
+        const panel = get(panelId);
+        function setOpen(open) {
+          panel.hidden = !open;
+          button.setAttribute('aria-expanded', String(open));
+        }
+        button.addEventListener('click', () => setOpen(panel.hidden));
+        return setOpen;
+      }
+
+      const showSender = disclosure('sender-button', 'sender-details');
+      const showDestination = disclosure(
+        'destination-button',
+        'destination-details'
+      );
+
+      function actionLabel(item, answer) {
+        if (item.type === 'mfa')
+          return answer === 'report' ? 'Deny and Report' : 'Approve';
+        return answer === 'report' ? 'Report' : 'Trust';
+      }
+
+      function updateStatus() {
+        const correct = [...attempts.values()].filter(
+          (attempt) => attempt.correct
+        ).length;
+        write('position', `Scenario ${index + 1} of ${round.length}`);
+        write(
+          'points',
+          `Score ${format.format(correct * 100)} / ${format.format(
+            round.length * 100
+          )}`
+        );
+        get('progress').value = attempts.size;
+        get('lives').hidden = mode !== 'challenge';
+        write(
+          'lives',
+          lives === 0
+            ? 'Challenge ended · Review play'
+            : `${lives} ${lives === 1 ? 'life' : 'lives'} left`
+        );
+      }
+
+      function renderRecord(record) {
+        const body = get('record-rows');
+        body.replaceChildren();
+        get('record').hidden = !record;
+        write('record-title', record ? record[0] : '');
+        if (!record) return;
+
+        for (const [label, value] of record[1]) {
+          const row = body.insertRow();
+          addText(row, 'th', label).scope = 'row';
+          addText(row, 'td', value);
+        }
+      }
+
+      function renderScenario() {
+        const item = round[index];
+        write('scenario-title', item.title);
+        write('context', item.context);
+        write('platform', item.view);
+        write('subject', item.subject);
+        write('sender-label', item.type === 'qr' ? 'Source' : 'From');
+        write('sender-text', item.sender);
+        write('sender-button', `${item.sender} ▾`);
+        write('sender-details', item.contact || '');
+        get('sender-text').hidden = Boolean(item.contact);
+        get('sender-button').hidden = !item.contact;
+        get('sender-button').setAttribute(
+          'aria-label',
+          `${item.sender}, show sender details`
+        );
+        showSender(false);
+
+        write('avatar', item.avatar || '');
+        get('avatar').hidden = !item.avatar;
+        const meta = [item.brand, item.time].filter(Boolean).join(' · ');
+        write('message-meta', meta);
+        get('message-meta').hidden = !meta;
+        get('message').dataset.type = item.type;
+        write('message-text', item.message);
+        get('poster').hidden = item.type !== 'qr';
+        get('waveform').hidden = item.type !== 'voice';
+        get('transcript').hidden = item.type !== 'voice';
+        get('masked-code').hidden = !item.maskedCode;
+        get('attachment').hidden = !item.attachment;
+        write(
+          'attachment',
+          item.attachment ? `Attachment: ${item.attachment}` : ''
+        );
+
+        const actions = get('action-labels');
+        actions.replaceChildren();
+        actions.hidden = !item.actions?.length;
+        for (const action of item.actions || [])
+          addText(actions, 'span', action);
+
+        get('destination-button').hidden = !item.destination;
+        const inspectLabel =
+          item.type === 'qr' ? 'Inspect code' : 'Inspect link';
+        write(
+          'destination-button',
+          item.destination ? `${inspectLabel} · ${item.destination[0]}` : ''
+        );
+        write(
+          'destination-text',
+          item.destination ? `Destination: ${item.destination[1]}` : ''
+        );
+        get('site-preview').hidden = !item.sitePreview;
+        write('preview-address', item.sitePreview ? item.destination[1] : '');
+        showDestination(false);
+
+        write('inspect', item.inspect);
+        write('verification', item.verify);
+        write('hint', item.hint);
+        renderRecord(item.record);
+        game.querySelectorAll('details').forEach((tool) => {
+          tool.open = false;
+        });
+
+        verified = false;
+        acceptingAnswer = true;
+        reportButton.disabled = false;
+        trustButton.disabled = false;
+        write('report', actionLabel(item, 'report'));
+        write('trust', actionLabel(item, 'trust'));
+        feedback.hidden = true;
+        retry.hidden = true;
+        notice();
+        updateStatus();
+        showScreen('game', 'scenario-title');
+      }
+
+      function startGame(selectedMode) {
+        mode = selectedMode;
+        const previous = previousOrders.get(mode);
+        do {
+          round = shuffle(banks[mode]);
+        } while (
+          previous &&
+          round.every((item, position) => item.id === previous[position])
+        );
+        previousOrders.set(
+          mode,
+          round.map((item) => item.id)
+        );
+
+        index = 0;
+        lives = 3;
+        attempts = new Map();
+        gameOverSeen = false;
+        get('progress').max = round.length;
+        renderScenario();
+      }
+
+      verifyTool.addEventListener('toggle', () => {
+        if (!game.hidden && verifyTool.open && acceptingAnswer) {
+          verified = true;
+          notice();
+        }
+      });
+
+      function decide(choice) {
+        if (game.hidden || !acceptingAnswer) return;
+
+        const item = round[index];
+        const checked = verified || verifyTool.open;
+
+        if (mode === 'challenge' && choice === 'trust' && !checked) {
+          notice(
+            `Use Verify independently before choosing ${actionLabel(
+              item,
+              'trust'
+            )}. Your score and lives are unchanged.`
+          );
+          get('verify-summary').focus();
+          return;
+        }
+
+        const correct = choice === item.answer;
+        const firstAttempt = !attempts.has(item.id);
+        if (firstAttempt) {
+          attempts.set(item.id, { item, choice, correct, checked });
+          if (!correct && mode === 'challenge') lives = Math.max(0, lives - 1);
+        }
+
+        acceptingAnswer = false;
+        reportButton.disabled = true;
+        trustButton.disabled = true;
+        retry.hidden = mode !== 'practice' || correct;
+        notice();
+        updateStatus();
+
+        write(
+          'verdict',
+          correct
+            ? firstAttempt
+              ? 'Correct · +100 points'
+              : 'Correct on retry'
+            : `Best decision: ${actionLabel(item, item.answer)}`
+        );
+        write('explanation', item.feedback);
+
+        const recordSummary = item.record
+          ? ` ${item.record[1]
+              .map(([label, value]) => `${label}: ${value}`)
+              .join(' · ')}`
+          : '';
+        write('feedback-check', item.verify + recordSummary);
+
+        feedback.dataset.correct = String(correct);
+        feedback.hidden = false;
+        write(
+          'next',
+          mode === 'challenge' && lives === 0 && !gameOverSeen
+            ? 'See Game Over'
+            : index + 1 === round.length
+            ? 'See Results'
+            : 'Next Scenario'
+        );
+        get('verdict').focus();
+      }
+
+      function advance() {
+        if (index + 1 === round.length) {
+          showResults();
+        } else {
+          index += 1;
+          renderScenario();
+        }
+      }
+
+      function showResults() {
+        const records = [...attempts.values()];
+        const correct = records.filter((record) => record.correct).length;
+        const checked = records.filter((record) => record.checked).length;
+        const missed = records.filter((record) => !record.correct);
+        const review = get('missed');
+        const skills = get('skills');
+        const performance = new Map();
+
+        write(
+          'final-score',
+          `Score ${format.format(correct * 100)} / ${format.format(
+            round.length * 100
+          )}`
+        );
+        write(
+          'final-count',
+          `${correct} of ${round.length} correct on the first attempt · ${checked} independently verified before deciding`
+        );
+        get('challenge-status').hidden = mode !== 'challenge';
+        write(
+          'challenge-status',
+          lives
+            ? `Challenge completed with ${lives} ${
+                lives === 1 ? 'life' : 'lives'
+              } remaining.`
+            : 'Your Challenge run ended after three incorrect decisions. You finished the round for review.'
+        );
+
+        review.replaceChildren();
+        if (missed.length === 0)
+          addText(review, 'p', 'You got every first decision right.');
+        for (const { item, choice } of missed) {
+          const detail = document.createElement('details');
+          addText(detail, 'summary', item.title);
+          addText(
+            detail,
+            'p',
+            `You chose ${actionLabel(
+              item,
+              choice
+            )}. Best decision: ${actionLabel(item, item.answer)}.`
+          );
+          addText(detail, 'p', item.feedback);
+          review.append(detail);
+        }
+
+        for (const record of records) {
+          for (const tag of record.item.tags) {
+            const count = performance.get(tag) || {
+              total: 0,
+              correct: 0,
+              checked: 0,
+            };
+            count.total += 1;
+            if (record.correct) count.correct += 1;
+            if (record.checked) count.checked += 1;
+            performance.set(tag, count);
+          }
+        }
+
+        const ordered = [...performance].sort(
+          ([, a], [, b]) =>
+            b.total - b.correct - (a.total - a.correct) || b.total - a.total
+        );
+        const strong = ordered
+          .filter(
+            ([, count]) => count.total > 1 && count.correct === count.total
+          )
+          .map(([tag]) => tag);
+        write(
+          'strengths',
+          strong.length
+            ? `Strongest skills across multiple scenarios: ${strong.join(
+                ', '
+              )}.`
+            : 'Use the counts below to choose what you’d like to practise again.'
+        );
+
+        skills.replaceChildren();
+        if (checked < records.length) {
+          addText(
+            skills,
+            'li',
+            'Independent verification · Open the relevant account, app, or directory yourself before deciding.'
+          );
+        }
+        for (const [tag, count] of ordered) {
+          const summary = `${tag} · ${count.correct} of ${count.total} correct; ${count.checked} independently checked.`;
+          addText(
+            skills,
+            'li',
+            count.correct < count.total ? `${summary} ${tips[tag]}` : summary
+          );
+        }
+
+        write(
+          'replay',
+          mode === 'challenge' ? 'Replay Challenge' : 'Replay Practice'
+        );
+        write(
+          'switch-mode',
+          mode === 'challenge' ? 'Switch to Practice' : 'Switch to Challenge'
+        );
+        showScreen('results', 'results-title');
+      }
+
+      get('practice').addEventListener('click', () => startGame('practice'));
+      get('challenge').addEventListener('click', () => startGame('challenge'));
+      reportButton.addEventListener('click', () => decide('report'));
+      trustButton.addEventListener('click', () => decide('trust'));
+
+      retry.addEventListener('click', () => {
+        if (mode !== 'practice' || feedback.hidden) return;
+        acceptingAnswer = true;
+        feedback.hidden = true;
+        reportButton.disabled = false;
+        trustButton.disabled = false;
+        notice(
+          'Try another decision. Your first answer still counts toward the score.'
+        );
+        reportButton.focus();
+      });
+
+      next.addEventListener('click', () => {
+        if (game.hidden || acceptingAnswer) return;
+        if (mode === 'challenge' && lives === 0 && !gameOverSeen) {
+          gameOverSeen = true;
+          write(
+            'continue-review',
+            index + 1 === round.length
+              ? 'See Round Review'
+              : 'Continue for Review'
+          );
+          showScreen('game-over', 'over-title');
+        } else {
+          advance();
+        }
+      });
+
+      get('continue-review').addEventListener('click', () => {
+        if (!get('game-over').hidden) advance();
+      });
+      get('restart-challenge').addEventListener('click', () =>
+        startGame('challenge')
+      );
+      get('replay').addEventListener('click', () => startGame(mode));
+      get('switch-mode').addEventListener('click', () =>
+        startGame(mode === 'challenge' ? 'practice' : 'challenge')
+      );
+      get('return-menu').addEventListener('click', () =>
+        showScreen('menu', 'menu-title')
+      );
+
+      get('restart').addEventListener('click', () => {
+        restartDialog.returnValue = '';
+        restartDialog.showModal();
+      });
+
+      restartDialog.addEventListener('close', () => {
+        if (restartDialog.returnValue === 'restart') startGame(mode);
+      });
+    </script>
+  </body>
+</html>
