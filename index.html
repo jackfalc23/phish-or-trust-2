@@ -1757,5 +1757,118 @@
         if (restartDialog.returnValue === 'restart') startGame(mode);
       });
     </script>
+    <style>
+      .pt-music-controls {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: .75rem;
+      }
+    
+      #pt-music-toggle[aria-pressed="true"] {
+        background: var(--gold, #ffb81c);
+        color: var(--navy, #08284a);
+      }
+    </style>
+    
+    <script>
+      (() => {
+        const hero = document.querySelector(".hero");
+        const AudioEngine = window.AudioContext || window.webkitAudioContext;
+        if (!hero || !AudioEngine || document.getElementById("pt-music-toggle")) return;
+    
+        const controls = document.createElement("div");
+        controls.className = "pt-music-controls";
+    
+        const button = document.createElement("button");
+        button.id = "pt-music-toggle";
+        button.type = "button";
+        button.setAttribute("aria-label", "Background music");
+        button.setAttribute("aria-pressed", "false");
+        button.textContent = "♫ Music Off";
+        controls.append(button);
+        hero.after(controls);
+    
+        let audio;
+        let track;
+        let player;
+    
+        function createLoop(context) {
+          const step = .32;
+          const melody = [
+            72, 76, 79, 76, 74, 72, 67, null,
+            69, 72, 76, 72, 74, 71, 67, null,
+            72, 76, 79, 81, 79, 76, 74, null,
+            71, 74, 77, 74, 72, 67, 72, null
+          ];
+          const rate = context.sampleRate;
+          const buffer = context.createBuffer(1, Math.ceil(melody.length * step * rate), rate);
+          const samples = buffer.getChannelData(0);
+    
+          function addNote(note, start, duration, volume) {
+            const offset = Math.round(start * rate);
+            const length = Math.min(Math.round(duration * rate), samples.length - offset);
+            const frequency = 440 * 2 ** ((note - 69) / 12);
+    
+            for (let i = 0; i < length; i++) {
+              const time = i / rate;
+              const envelope = Math.min(1, time / .025, (length - i - 1) / (rate * .1));
+              const phase = 2 * Math.PI * frequency * time;
+              samples[offset + i] += volume * envelope
+                * (Math.sin(phase) + .16 * Math.sin(phase * 3));
+            }
+          }
+    
+          melody.forEach((note, index) => {
+            if (note !== null) addNote(note, index * step, .27, .035);
+          });
+    
+          [48, 45, 53, 43].forEach((note, index) => {
+            addNote(note, index * 8 * step, .9, .035);
+            addNote(note + 7, (index * 8 + 4) * step, .9, .025);
+          });
+    
+          return buffer;
+        }
+    
+        function updateButton(playing) {
+          button.setAttribute("aria-pressed", String(playing));
+          button.textContent = playing ? "♫ Music On" : "♫ Music Off";
+        }
+    
+        button.addEventListener("click", async () => {
+          if (player) {
+            player.stop();
+            player.disconnect();
+            player = null;
+            updateButton(false);
+            return;
+          }
+    
+          button.disabled = true;
+          let source;
+    
+          try {
+            audio ??= new AudioEngine();
+            await audio.resume();
+            track ??= createLoop(audio);
+    
+            source = audio.createBufferSource();
+            source.buffer = track;
+            source.loop = true;
+            source.connect(audio.destination);
+            source.start();
+    
+            player = source;
+            updateButton(true);
+          } catch {
+            source?.disconnect();
+            updateButton(false);
+            button.textContent = "Music unavailable · Try again";
+          } finally {
+            button.disabled = false;
+          }
+        });
+      })();
+    </script>
   </body>
 </html>
